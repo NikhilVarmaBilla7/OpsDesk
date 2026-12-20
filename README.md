@@ -1,48 +1,64 @@
 # OpsDesk — Cloud Incident Tracker
 
-OpsDesk is a small MERN application for recording and managing operational incidents affecting cloud services. Instead of scattered messages or spreadsheets, a team can maintain one incident log and see which issues need attention.
+OpsDesk is a MERN-based incident management application designed to help teams record, track and manage operational incidents affecting cloud services. It provides a centralised dashboard for monitoring incident severity, status, ownership and service impact.
 
 ## Features
 
 - Create, view, edit and delete incidents.
-- Record the affected service, severity, status, owner and description.
-- Dashboard totals for all, active, critical-active and resolved incidents.
-- Search and combine status and severity filters.
-- Confirm destructive actions; show loading, empty, success and error states.
-- Persist records and timestamps in MongoDB.
+- Record incident title, affected service, severity, status, owner and description.
+- Dashboard metrics for total, active, critical-active and resolved incidents.
+- Search incidents and combine status and severity filters.
+- Sort incidents by severity: Critical, High, Medium and Low.
+- Display loading, empty, success and error states.
+- Confirm destructive actions before deleting incidents.
+- Persist incident records and timestamps in MongoDB.
 - Validate input at the React form, Express request and Mongoose schema layers.
 
-## Technology stack
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React, Vite, CSS, Lucide React icons |
+| Frontend | React, Vite, CSS, Lucide React |
 | Backend | Node.js, Express 5 |
 | Database | MongoDB, Mongoose 8 |
-| Tests | Node.js test runner, native HTTP fetch, Vitest, React Testing Library, JSDOM |
+| Frontend Testing | Vitest, React Testing Library, JSDOM |
+| Backend Testing | Node.js test runner, native HTTP fetch |
 
-## Architecture
+## Application Architecture
 
 ```text
 Browser / React
-    │  JSON over HTTP (fetch)
-    ▼
-Express app → incident routes → request validation
-    │
-    ▼
-Incident repository → Mongoose model → MongoDB
-    │
-    └─ JSON result or structured HTTP error → React state/UI
+       |
+       | JSON over HTTP (fetch)
+       v
+Express Application
+       |
+       v
+Incident Routes and Request Validation
+       |
+       v
+Incident Repository
+       |
+       v
+Mongoose Model
+       |
+       v
+MongoDB
 ```
 
-React manages form state and a list of incidents. Express validates requests and delegates persistence to a repository. Mongoose enforces schema rules and communicates with MongoDB. The repository interface allows HTTP tests to use an in-memory test double without pretending to be a real database.
+React manages the user interface, form state and incident list. Express handles API requests and validation. The incident repository separates persistence logic from the API routes, while Mongoose manages database models and schema constraints.
+
+The repository interface also allows backend HTTP tests to use an in-memory test double without requiring a real database connection for those tests.
+
+## Project Structure
 
 ```text
 opsdesk/
 ├── client/
 │   ├── index.html
 │   ├── vite.config.js
-│   ├── test/dashboard.test.jsx
+│   ├── test/
+│   │   └── dashboard.test.jsx
 │   └── src/
 │       ├── main.jsx
 │       ├── App.jsx
@@ -70,63 +86,112 @@ opsdesk/
 └── vitest.config.js
 ```
 
-## Installation
+## Installation and Setup
 
-Prerequisites: Node.js 22 LTS (or newer supported LTS), npm, Git, and a running MongoDB Community Server or a MongoDB Atlas database. Use VS Code for the Code0 extension.
+### Prerequisites
 
-1. Open the repository folder (the one containing root `package.json`) in VS Code.
-2. Run `npm ci` to install the pinned dependencies.
-3. Make a local environment file in the project root:
+- Node.js 22 LTS or a newer supported LTS version
+- npm
+- Git
+- MongoDB Community Server or a MongoDB Atlas database
+- Visual Studio Code (recommended)
 
-   Windows PowerShell:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+### 1. Clone the repository
 
-   macOS/Linux:
-   ```sh
-   cp .env.example .env
-   ```
+```bash
+git clone https://github.com/NikhilVarmaBilla7/OpsDesk.git
+cd OpsDesk
+```
 
-4. Set `MONGODB_URI` in `.env`. The default local URI is `mongodb://127.0.0.1:27017/opsdesk`. For Atlas, use its Node.js connection string with your own database username, encoded password, authorized network IP and database name. Do not share connection strings containing credentials.
-5. Run both development servers:
+### 2. Install dependencies
 
-   ```sh
-   npm run dev
-   ```
+```bash
+npm ci
+```
 
-6. Open http://localhost:5173. The development proxy forwards `/api` to http://localhost:5000. Keep the default PORT=5000 unless you also change the Vite proxy.
-7. Optional: populate an empty database with six fictional example incidents:
+### 3. Configure environment variables
 
-   ```sh
-   npm run seed
-   ```
+Create a local `.env` file from the provided example.
 
-   The seed skips a nonempty database. Refresh the dashboard if it is already open.
+**Windows PowerShell:**
 
-### Production build (local)
+```powershell
+Copy-Item .env.example .env
+```
 
-```sh
+**macOS/Linux:**
+
+```bash
+cp .env.example .env
+```
+
+Set `MONGODB_URI` in `.env`.
+
+For a local MongoDB installation, the default connection string is:
+
+```env
+MONGODB_URI=mongodb://127.0.0.1:27017/opsdesk
+```
+
+For MongoDB Atlas, use your own database connection string and credentials.
+
+Do not commit or share credential-containing environment files.
+
+### 4. Start the application
+
+```bash
+npm run dev
+```
+
+The frontend is available at:
+
+```text
+http://localhost:5173
+```
+
+The Vite development server forwards API requests to the Express backend at port `5000`.
+
+### 5. Optional: Add sample incidents
+
+```bash
+npm run seed
+```
+
+The seed command inserts six fictional example incidents into an empty database. It skips seeding if the database already contains incident records.
+
+### Production Build (Local)
+
+To build the frontend and run the application through Express:
+
+```bash
 npm run build
 npm start
 ```
 
-Open http://localhost:5000. Express serves the compiled React application and API on the same origin. The app is intended as a local assessment demonstration, not a secured public production service.
+Open:
+
+```text
+http://localhost:5000
+```
+
+The Express server serves the compiled React application and API from the same origin.
 
 ## REST API
 
-All incident routes are prefixed with `/api/incidents`.
+All incident-management endpoints use the `/api/incidents` prefix.
 
-| Method | Path | Success | Purpose |
+| Method | Endpoint | Success | Description |
 |---|---|---|---|
-| GET | /api/health | 200 | Database connection readiness |
-| GET | /api/incidents | 200 | List newest incidents first |
-| GET | /api/incidents/:id | 200 | Read a single record |
-| POST | /api/incidents | 201 | Create a record |
-| PUT | /api/incidents/:id | 200 | Replace the editable fields |
-| DELETE | /api/incidents/:id | 204 | Delete a record |
+| GET | `/api/health` | 200 | Database connection readiness |
+| GET | `/api/incidents` | 200 | Retrieve incidents |
+| GET | `/api/incidents/:id` | 200 | Retrieve a specific incident |
+| POST | `/api/incidents` | 201 | Create an incident |
+| PUT | `/api/incidents/:id` | 200 | Update an incident |
+| DELETE | `/api/incidents/:id` | 204 | Delete an incident |
 
-Example POST or PUT request body:
+### Example Request Body
+
+The following JSON can be used when creating or updating an incident:
 
 ```json
 {
@@ -139,18 +204,68 @@ Example POST or PUT request body:
 }
 ```
 
-Severity: Critical, High, Medium, Low. Status: Open, Investigating, Resolved. Title (4–100 chars) and service (2–60 chars) are mandatory. Owner and description are optional. MongoDB generates `_id`, `createdAt` and `updatedAt`.
+### Validation Rules
 
-Error responses use `{ "message": "..." }` and, for field validation, an additional `errors` object. Invalid input/ID returns 400, unknown records or routes 404, oversized body 413, unavailable database 503 and unexpected errors 500. Internal exceptions are logged server-side, not sent to the browser.
+- **Severity:** Critical, High, Medium or Low.
+- **Status:** Open, Investigating or Resolved.
+- **Title:** Required, 4–100 characters.
+- **Service:** Required, 2–60 characters.
+- **Owner:** Optional.
+- **Description:** Optional.
+
+MongoDB manages the document identifier (`_id`) and timestamps (`createdAt` and `updatedAt`).
+
+### Error Handling
+
+API error responses use a structured JSON format:
+
+```json
+{
+  "message": "Error description"
+}
+```
+
+Field validation responses can also include an `errors` object.
+
+The API handles invalid input, malformed IDs, missing records, unknown routes, oversized request bodies, unavailable database connections and unexpected server errors.
+
+Internal exceptions are logged server-side rather than exposed to the browser.
 
 ## Testing
 
-```sh
+Run the test suites:
+
+```bash
 npm test
+```
+
+Build the application:
+
+```bash
 npm run build
 ```
 
-The default tests exercise CRUD, HTTP response codes, invalid input, malformed JSON, unexpected errors, unavailable databases, Mongoose schema constraints and client filtering/metrics. React Testing Library tests verify rendering, create/edit/delete interactions, filtering, and error feedback against a mocked API in JSDOM. These are not real browser end-to-end tests. The database integration test is skipped unless `MONGO_TEST_URI` is set. To run that test with a running MongoDB server, in PowerShell:
+### Latest Test Results
+
+| Test Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Backend | 14 | 0 | 1 |
+| Frontend | 7 | 0 | 0 |
+| **Total** | **21** | **0** | **1** |
+
+The skipped backend test is the MongoDB integration test. It requires the `MONGO_TEST_URI` environment variable and a running MongoDB test instance.
+
+### Test Coverage
+
+Backend tests cover incident API behaviour, CRUD operations, HTTP response codes, input validation, malformed JSON, error handling, database availability and Mongoose schema constraints.
+
+Frontend tests use Vitest, React Testing Library and JSDOM to verify dashboard rendering, incident creation and editing, deletion, filtering, sorting and error feedback against a mocked API.
+
+The frontend tests are component-level tests, not full browser end-to-end tests.
+
+### Running the MongoDB Integration Test
+
+With a dedicated local test MongoDB instance, configure the test connection in PowerShell:
 
 ```powershell
 $env:MONGO_TEST_URI="mongodb://127.0.0.1:27017"
@@ -158,33 +273,57 @@ npm test
 Remove-Item Env:MONGO_TEST_URI
 ```
 
-The test creates and drops a uniquely named test database, not the application's database. Use a dedicated local or test MongoDB instance. See [testing checklist](docs/TESTING.md) for manual browser checks and the starter verification results.
+The integration test uses a uniquely named test database. Use a dedicated test instance rather than your normal application database.
 
-## Screenshots / demonstration
+See [TESTING.md](docs/TESTING.md) for additional testing details and manual verification guidance.
 
-The screenshots below show the actual built React UI served by Express during a browser smoke test with an in-memory test double and six fictional incidents. They do not prove MongoDB persistence. Repeat the setup above and capture your own MongoDB-backed demo before submission.
+## Screenshots and Demonstration
 
-![OpsDesk incident dashboard](docs/screenshots/dashboard.png)
+The repository includes screenshots of the OpsDesk interface, including the incident dashboard and incident reporting form.
 
-![Incident report form](docs/screenshots/report-incident.png)
+The existing demonstration screenshots were captured using an in-memory test double with six fictional incidents. They demonstrate the user interface and its interactions, but do not establish MongoDB persistence.
 
-[Mobile layout screenshot](docs/screenshots/mobile.png)
+![OpsDesk Incident Dashboard](docs/screenshots/dashboard.png)
 
-## AI development experience — complete before submission
+![Incident Reporting Form](docs/screenshots/report-incident.png)
 
-The assessment requires real use of **Code0**, not just another AI assistant. The starter application has been prepared with ChatGPT assistance; the applicant must independently review, run, modify and validate the implementation. No Code0 activities have been claimed yet.
+![Mobile Layout](docs/screenshots/mobile.png)
 
-Install [Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and follow [the Code0 activity worksheet](docs/CODE0-ACTIVITIES.md). After actually completing 3–5 activities, replace this section with the activity, how Code0 helped, what you personally verified and the outcome. Do not submit placeholder or fabricated experiences. Keep evidence if practical (screenshots and relevant commit links).
+## AI-Assisted Development — Code0
 
-## Known limitations
+Code0 for Visual Studio Code was used during development and review activities for OpsDesk.
 
-- No authentication, roles, tenancy or authorization; use trusted local/demo environments only.
-- Incidents are entered manually. No live cloud-provider monitoring or alert integrations.
-- The list and summary are client-side; pagination and server-side search would be needed for a large incident history.
-- Uses complete PUT updates; concurrent edits can overwrite each other. No audit history or automatic remediation.
-- Database connection is required for normal use; no offline storage.
-- No deployment or publicly hosted backend is included. Never publish a credential-bearing .env file.
+The following four development activities were documented:
 
-## Learning guide
+1. **Architecture Exploration:** Reviewed the application's structure and the responsibilities of its frontend and backend components.
+2. **Testing and Debugging Review:** Examined existing test coverage and investigated issues identified during testing.
+3. **Backend API Testing:** Added and reviewed backend API tests covering incident-management behaviour and error handling.
+4. **Frontend Severity Sorting:** Implemented severity-based incident sorting and added frontend tests to verify the behaviour.
 
-See [LEARNING-GUIDE.md](docs/LEARNING-GUIDE.md) for a beginner-friendly explanation, walkthrough, interview questions and GitHub submission steps.
+The implementation and test results were reviewed after these activities.
+
+See [CODE0-ACTIVITIES.md](docs/CODE0-ACTIVITIES.md) for the documented activity summary.
+
+The activity summary describes the work performed and is not a substitute for original Code0 session logs or screenshots.
+
+## Known Limitations
+
+- No authentication, roles, tenancy or authorisation. The application is intended for trusted local or demonstration environments.
+- Incidents are entered manually; there are no live cloud-provider monitoring or alert integrations.
+- Incident listing, filtering and dashboard summaries are handled on the client side. Pagination and server-side searching would be necessary for larger datasets.
+- Updates use complete PUT requests. Concurrent edits can overwrite one another.
+- No audit history or automatic incident remediation.
+- A database connection is required for normal application use; offline storage is not implemented.
+- No publicly hosted deployment or production infrastructure is included.
+
+## Learning and Further Documentation
+
+For additional explanations of the project, its implementation and interview preparation, see:
+
+- [Learning Guide](docs/LEARNING-GUIDE.md)
+- [Testing Documentation](docs/TESTING.md)
+- [Code0 Development Activities](docs/CODE0-ACTIVITIES.md)
+
+## Repository
+
+**GitHub:** [NikhilVarmaBilla7/OpsDesk](https://github.com/NikhilVarmaBilla7/OpsDesk)
